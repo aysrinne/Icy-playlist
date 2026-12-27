@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light" />
   <title>艾斯 歌单 · Icy playlist</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Serif+SC:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
@@ -104,6 +105,7 @@
         <span>✦</span>
         <span class="font-serif-en text-sm text-slate-500 tracking-[0.2em]">Icy playlist</span>
         <span>✦</span>
+        <span id="syncStatusBadge" class="hidden sm:inline-block ml-1 text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 tracking-normal normal-case">加载中...</span>
       </div>
       <div class="flex items-center gap-2.5">
         <button id="openRandomBtn" class="px-3 py-1.5 rounded-full text-xs bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5">
@@ -260,7 +262,7 @@
     </div>
   </div>
 
-  <!-- Admin Passcode Modal -->
+  <!-- Admin Passcode Modal (No passcode hint shown in UI) -->
   <div id="passcodeModal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
     <div class="bg-white silver-border rounded-2xl p-6 w-full max-w-xs space-y-4 shadow-xl">
       <div class="text-center space-y-1">
@@ -393,8 +395,15 @@
   </div>
 
   <script>
+    // ====== 请把下面两个引号里的内容替换为你自己的 Supabase 信息 ======
+    const SUPABASE_URL = '这里填入你的_PROJECT_URL';
+    const SUPABASE_ANON_KEY = '这里填入你的_PUBLISHABLE_KEY';
+    // =====================================================================
+
+    const ADMIN_CODE = '711910';
     const PAGE_SIZE = 6;
     const STORAGE_KEY = 'icy_playlist_data_v1';
+    const ROW_ID = 1;
 
     const DEFAULT_DATA = {
       languages: ['华语', '日语', '英语', '粤语'],
@@ -420,6 +429,22 @@
       dailyDateStr: ''
     };
 
+    const isSupabaseConfigured =
+      SUPABASE_URL.startsWith('http') &&
+      SUPABASE_ANON_KEY.length > 15 &&
+      !SUPABASE_URL.includes('这里填入');
+
+    const sb = isSupabaseConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    function setSyncBadge(text, isError = false) {
+      const el = document.getElementById('syncStatusBadge');
+      if (!el) return;
+      el.textContent = text;
+      el.className = `hidden sm:inline-block ml-1 text-[10px] px-2 py-0.5 rounded-full tracking-normal normal-case ${
+        isError ? 'bg-rose-50 text-rose-500' : 'bg-slate-100 text-slate-500'
+      }`;
+    }
+
     function sortAZ(arr) {
       return [...arr].sort((a, b) => a.localeCompare(b, 'zh-CN', { sensitivity: 'base' }));
     }
@@ -433,22 +458,23 @@
       }).format(new Date());
     }
 
-    function loadState() {
+    function mergeWithDefaults(parsed) {
+      const merged = { ...structuredClone(DEFAULT_DATA), ...(parsed || {}) };
+      const songArtists = (merged.songs || []).map(s => s.artist).filter(Boolean);
+      merged.artists = [...new Set([...(merged.artists || []), ...songArtists])];
+      return merged;
+    }
+
+    function loadLocalState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          const merged = { ...structuredClone(DEFAULT_DATA), ...parsed };
-          const songArtists = (merged.songs || []).map(s => s.artist).filter(Boolean);
-          merged.artists = [...new Set([...(merged.artists || []), ...songArtists])];
-          return merged;
-        }
+        if (raw) return mergeWithDefaults(JSON.parse(raw));
       } catch (e) {}
       return structuredClone(DEFAULT_DATA);
     }
 
-    let state = loadState();
-    let isAdmin = true;
+    let state = loadLocalState();
+    let isAdmin = false;
     let filters = { search: '', language: '', genre: '', artist: '' };
     let currentPage = 1;
     let highlightedSongId = null;
@@ -459,8 +485,48 @@
     let currentAudioEl = null;
     let currentlyPlayingId = null;
 
-    function saveState() {
+    async function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (!sb) {
+        setSyncBadge('未配置云端');
+        return;
+      }
+      setSyncBadge('同步中...');
+      const { error } = await sb
+        .from('playlist_store')
+        .upsert({ id: ROW_ID, data: state, updated_at: new Date().toISOString() });
+      if (error) {
+        console.error('Supabase save error:', error);
+        setSyncBadge('云端保存失败', true);
+      } else {
+        setSyncBadge('已同步云端');
+      }
+    }
+
+    async function loadCloudState() {
+      if (!sb) {
+        setSyncBadge('未配置云端');
+        return;
+      }
+      setSyncBadge('读取云端...');
+      const { data, error } = await sb
+        .from('playlist_store')
+        .select('data')
+        .eq('id', ROW_ID)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Supabase load error:', error);
+        setSyncBadge('云端读取失败', true);
+        return;
+      }
+      if (data && data.data) {
+        state = mergeWithDefaults(data.data);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        setSyncBadge('已连接云端');
+      } else {
+        await saveState();
+      }
     }
 
     function checkDailyRefresh() {
@@ -470,13 +536,18 @@
         const shuffled = [...state.songs].sort(() => Math.random() - 0.5);
         state.dailyPickIds = shuffled.slice(0, count).map(s => s.id);
         state.dailyDateStr = todayMYT;
-        saveState();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (isAdmin && sb) saveState();
       }
       document.getElementById('dailyDateInfo').textContent = `每日马来西亚时间 00:00 自动随机更新 · 今日 (${state.dailyDateStr})`;
     }
 
     function getAllArtists() {
-      return sortAZ([...new Set([...(state.artists || []), ...state.songs.map(s => s.artist).filter(Boolean)])]);
+      const combined = new Set([
+        ...(state.artists || []),
+        ...state.songs.map(s => s.artist).filter(Boolean)
+      ]);
+      return sortAZ([...combined]);
     }
 
     function getFilteredSongs() {
@@ -698,9 +769,29 @@
     document.getElementById('playerStopBtn').addEventListener('click', stopPreview);
 
     document.getElementById('adminToggleBtn').addEventListener('click', () => {
-      isAdmin = !isAdmin;
-      renderAll();
+      if (isAdmin) {
+        isAdmin = false;
+        renderAll();
+      } else {
+        document.getElementById('passcodeInput').value = '';
+        document.getElementById('passcodeError').classList.add('hidden');
+        document.getElementById('passcodeModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('passcodeInput').focus(), 50);
+      }
     });
+    document.getElementById('cancelPasscodeBtn').addEventListener('click', () => document.getElementById('passcodeModal').classList.add('hidden'));
+
+    const verifyPasscode = () => {
+      if (document.getElementById('passcodeInput').value.trim() === ADMIN_CODE) {
+        isAdmin = true;
+        document.getElementById('passcodeModal').classList.add('hidden');
+        renderAll();
+      } else {
+        document.getElementById('passcodeError').classList.remove('hidden');
+      }
+    };
+    document.getElementById('confirmPasscodeBtn').addEventListener('click', verifyPasscode);
+    document.getElementById('passcodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') verifyPasscode(); });
 
     document.getElementById('openAddSongBtn').addEventListener('click', () => {
       populateSongFormOptions();
@@ -891,11 +982,17 @@
     document.getElementById('manageIcyBtn').addEventListener('click', openManageIcy);
     document.getElementById('manageDailyBtn').addEventListener('click', openManageDaily);
 
-    checkDailyRefresh();
-    renderAll();
+    async function initApp() {
+      renderAll();
+      await loadCloudState();
+      checkDailyRefresh();
+      renderAll();
+    }
+    initApp();
 
     const SUPABASE_URL = 'https://pqgohwxcrebtzvuezmf.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_trQHh_Iw2Jfvmdx0dRvP5w_GPJoZSF4';
   </script>
 </body>
 </html>
+
