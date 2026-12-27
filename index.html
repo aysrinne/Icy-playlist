@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -5,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>艾斯 歌单 · Icy playlist</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Serif+SC:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
@@ -115,7 +115,6 @@
         <span>✦</span>
         <span class="font-serif-en text-sm text-slate-500 tracking-[0.2em]">Icy playlist</span>
         <span>✦</span>
-        <span id="syncStatusBadge" class="hidden sm:inline-block ml-1 text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 tracking-normal normal-case">加载中...</span>
       </div>
       <div class="flex items-center gap-2.5">
         <button id="openRandomBtn" class="px-3 py-1.5 rounded-full text-xs border border-slate-300 text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5">
@@ -151,11 +150,14 @@
       <p class="text-[11px] sm:text-xs text-slate-400 tracking-wide pt-1">
         ✧ 轻点歌曲左侧小圆钮即可试听副歌试音 · 可按语言 / 类型 / 歌手筛选或随机抽歌 ✧
       </p>
+      <p class="text-[11px] text-slate-400/90">
+        预览提示：点击右上角「管理」输入口令 <span class="font-mono text-slate-500">711910</span> 可测试添加、编辑与删除歌手标签
+      </p>
     </section>
 
     <!-- Featured Sections: 艾斯精选 & 日推精选 -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <!-- 艾斯精选 (Icy's Picks) - Bold title followed by grey English, NO 4/4 badge -->
+      <!-- 艾斯精选 (Icy's Picks) -->
       <div class="silver-card corner-accent rounded-2xl p-5 space-y-4">
         <div class="flex items-start justify-between gap-2">
           <div>
@@ -176,7 +178,7 @@
         <div id="icyPicksList" class="space-y-2.5"></div>
       </div>
 
-      <!-- 日推精选 (Daily Picks) - Auto-refreshes at 00:00 MYT -->
+      <!-- 日推精选 (Daily Picks) -->
       <div class="silver-card corner-accent rounded-2xl p-5 space-y-4">
         <div class="flex items-start justify-between gap-2">
           <div>
@@ -208,11 +210,11 @@
           </svg>
           <input id="searchInput" type="text" placeholder="搜索歌名或歌手..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50/70 border border-slate-200 rounded-full focus:outline-none focus:border-slate-400 transition" />
         </div>
-        <div class="flex items-center gap-2 justify-end">
+        <div class="flex items-center gap-2 justify-end flex-wrap">
           <button id="resetFiltersBtn" class="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-800 border border-slate-200 rounded-full transition">
             重置筛选
           </button>
-          <div id="adminMainActions" class="hidden flex items-center gap-2">
+          <div id="adminMainActions" class="hidden flex items-center gap-2 flex-wrap">
             <button id="openTagManagerBtn" class="px-3 py-1.5 text-xs bg-white border border-slate-300 text-slate-700 rounded-full hover:bg-slate-50 transition">
               标签管理
             </button>
@@ -223,7 +225,7 @@
         </div>
       </div>
 
-      <!-- Cascading Filters (Dimmed instead of hidden when unavailable) -->
+      <!-- Cascading Filters -->
       <div class="space-y-3.5 text-xs">
         <div class="flex flex-wrap items-start gap-2">
           <span class="text-slate-400 font-medium w-10 pt-1 shrink-0">语言</span>
@@ -277,7 +279,7 @@
     </div>
   </div>
 
-  <!-- Admin Passcode Modal (No hint shown in UI) -->
+  <!-- Admin Passcode Modal -->
   <div id="passcodeModal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
     <div class="bg-white silver-border rounded-2xl p-6 w-full max-w-xs space-y-4 shadow-xl">
       <div class="text-center space-y-1">
@@ -357,7 +359,7 @@
     </div>
   </div>
 
-  <!-- Tag Manager Modal -->
+  <!-- Tag Manager Modal (Includes Language, Genre, and Editable Singer/Artist Tags) -->
   <div id="tagManagerModal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
     <div class="bg-white silver-border rounded-2xl p-6 w-full max-w-md space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -365,30 +367,54 @@
         <button id="closeTagManagerBtn" class="text-slate-400 hover:text-slate-700 text-lg leading-none">×</button>
       </div>
       <div class="space-y-4 text-xs">
+        <!-- Language Tags -->
         <div>
-          <p class="font-medium text-slate-700 mb-2">语言标签</p>
+          <div class="flex items-center justify-between mb-2">
+            <p class="font-medium text-slate-700">语言标签</p>
+            <span class="text-[11px] text-slate-400">可添加、修改与删除</span>
+          </div>
           <div id="manageLanguagesList" class="flex flex-wrap gap-1.5 mb-2"></div>
           <div class="flex gap-2">
             <input id="newLanguageInput" type="text" placeholder="新语言名称" class="flex-1 px-3 py-1.5 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400" />
             <button id="addLanguageBtn" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg">添加</button>
           </div>
         </div>
+
         <div class="silver-divider"></div>
+
+        <!-- Genre Tags -->
         <div>
-          <p class="font-medium text-slate-700 mb-2">类型标签</p>
+          <div class="flex items-center justify-between mb-2">
+            <p class="font-medium text-slate-700">类型标签</p>
+            <span class="text-[11px] text-slate-400">可添加、修改与删除</span>
+          </div>
           <div id="manageGenresList" class="flex flex-wrap gap-1.5 mb-2"></div>
           <div class="flex gap-2">
             <input id="newGenreInput" type="text" placeholder="新类型名称" class="flex-1 px-3 py-1.5 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400" />
             <button id="addGenreBtn" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg">添加</button>
           </div>
         </div>
+
         <div class="silver-divider"></div>
+
+        <!-- Singer / Artist Tags -->
         <div>
           <div class="flex items-center justify-between mb-2">
             <p class="font-medium text-slate-700">歌手标签</p>
-            <span class="text-[11px] text-slate-400">可添加、修改或移除</span>
+            <span class="text-[11px] text-slate-400">点击 ✎ 可编辑歌手名称并同步歌曲</span>
           </div>
           <div id="manageArtistsList" class="flex flex-wrap gap-1.5 mb-2"></div>
+          <!-- Inline Edit Bar for Singer / Language / Genre Tags -->
+          <div id="inlineTagEditBox" class="hidden mb-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span id="inlineTagEditLabel">编辑标签</span>
+              <button id="cancelInlineTagEditBtn" type="button" class="text-slate-400 hover:text-slate-700">取消</button>
+            </div>
+            <div class="flex gap-2">
+              <input id="inlineTagEditInput" type="text" class="flex-1 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400" />
+              <button id="saveInlineTagEditBtn" type="button" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg">保存修改</button>
+            </div>
+          </div>
           <div class="flex gap-2">
             <input id="newArtistInput" type="text" placeholder="新歌手名称" class="flex-1 px-3 py-1.5 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400" />
             <button id="addArtistBtn" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg">添加</button>
@@ -410,13 +436,13 @@
   </div>
 
   <script>
+    // Supabase configuration placeholders for GitHub deployment
     const SUPABASE_URL = 'https://pqgohwxcrebtzvuezmf.supabase.co';
     const SUPABASE_ANON_KEY = '你复制的_sb_publishable_开头的密钥';
 
     const ADMIN_CODE = '711910';
     const PAGE_SIZE = 6;
     const STORAGE_KEY = 'icy_playlist_data_v1';
-    const ROW_ID = 1;
 
     const DEFAULT_DATA = {
       languages: ['华语', '日语', '英语', '粤语'],
@@ -442,23 +468,6 @@
       dailyDateStr: ''
     };
 
-    const isSupabaseReady =
-      typeof window.supabase !== 'undefined' &&
-      SUPABASE_URL.startsWith('http') &&
-      SUPABASE_ANON_KEY.length > 15 &&
-      !SUPABASE_ANON_KEY.includes('你复制的');
-
-    const sb = isSupabaseReady ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-
-    function setSyncBadge(text, isError = false) {
-      const el = document.getElementById('syncStatusBadge');
-      if (!el) return;
-      el.textContent = text;
-      el.className = `hidden sm:inline-block ml-1 text-[10px] px-2 py-0.5 rounded-full tracking-normal normal-case ${
-        isError ? 'bg-rose-50 text-rose-500' : 'bg-slate-100 text-slate-500'
-      }`;
-    }
-
     function sortAZ(arr) {
       return [...arr].sort((a, b) => a.localeCompare(b, 'zh-CN', { sensitivity: 'base' }));
     }
@@ -472,27 +481,30 @@
       }).format(new Date());
     }
 
-    function mergeWithDefaults(parsed) {
+    function normalizeState(parsed) {
       const merged = { ...structuredClone(DEFAULT_DATA), ...(parsed || {}) };
       const songArtists = (merged.songs || []).map(s => s.artist).filter(Boolean);
       merged.artists = [...new Set([...(merged.artists || []), ...songArtists])];
       return merged;
     }
 
-    function loadLocalState() {
+    function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return mergeWithDefaults(JSON.parse(raw));
+        if (raw) {
+          return normalizeState(JSON.parse(raw));
+        }
       } catch (e) {}
       return structuredClone(DEFAULT_DATA);
     }
 
-    let state = loadLocalState();
+    let state = loadState();
     let isAdmin = false;
     let filters = { search: '', language: '', genre: '', artist: '' };
     let currentPage = 1;
     let highlightedSongId = null;
-    let sessionAudioUrls = {}; // temp local audio files
+    let sessionAudioUrls = {};
+    let editingTagTarget = null; // { type: 'language' | 'genre' | 'artist', oldName: string }
 
     // Web Audio API Preview Player
     let audioCtx = null;
@@ -500,48 +512,10 @@
     let currentAudioEl = null;
     let currentlyPlayingId = null;
 
-    async function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      if (!sb) {
-        setSyncBadge('待填密钥');
-        return;
-      }
-      setSyncBadge('同步中...');
-      const { error } = await sb
-        .from('playlist_store')
-        .upsert({ id: ROW_ID, data: state, updated_at: new Date().toISOString() });
-      if (error) {
-        console.error('Supabase save error:', error);
-        setSyncBadge('云端保存失败', true);
-      } else {
-        setSyncBadge('已同步云端');
-      }
-    }
-
-    async function loadCloudState() {
-      if (!sb) {
-        setSyncBadge('待填密钥');
-        return;
-      }
-      setSyncBadge('读取云端...');
-      const { data, error } = await sb
-        .from('playlist_store')
-        .select('data')
-        .eq('id', ROW_ID)
-        .maybeSingle();
-
-      if (error) {
-        console.error('Supabase load error:', error);
-        setSyncBadge('云端读取失败', true);
-        return;
-      }
-      if (data && data.data) {
-        state = mergeWithDefaults(data.data);
+    function saveState() {
+      try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        setSyncBadge('已连接云端');
-      } else {
-        await saveState();
-      }
+      } catch (e) {}
     }
 
     function checkDailyRefresh() {
@@ -551,18 +525,13 @@
         const shuffled = [...state.songs].sort(() => Math.random() - 0.5);
         state.dailyPickIds = shuffled.slice(0, count).map(s => s.id);
         state.dailyDateStr = todayMYT;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        if (isAdmin && sb) saveState();
+        saveState();
       }
       document.getElementById('dailyDateInfo').textContent = `每日马来西亚时间 00:00 自动随机更新 · 今日 (${state.dailyDateStr})`;
     }
 
     function getAllArtists() {
-      const combined = new Set([
-        ...(state.artists || []),
-        ...state.songs.map(s => s.artist).filter(Boolean)
-      ]);
-      return sortAZ([...combined]);
+      return sortAZ([...new Set([...(state.artists || []), ...state.songs.map(s => s.artist).filter(Boolean)])]);
     }
 
     function getFilteredSongs() {
@@ -805,7 +774,6 @@
     };
     window.changePage = (p) => { currentPage = p; renderSongList(); };
     window.deleteSong = (id) => {
-      if (!confirm('确定要删除这首歌吗？')) return;
       state.songs = state.songs.filter(s => s.id !== id);
       state.icyPickIds = state.icyPickIds.filter(x => x !== id);
       state.dailyPickIds = state.dailyPickIds.filter(x => x !== id);
@@ -905,7 +873,9 @@
       const hint = document.getElementById('formChorusHint').value.trim();
       const fileInput = document.getElementById('formAudioFile');
 
-      if (artist && !state.artists.includes(artist)) state.artists.push(artist);
+      if (artist && !state.artists.includes(artist)) {
+        state.artists.push(artist);
+      }
 
       let songId;
       if (idVal) {
@@ -926,38 +896,51 @@
       renderAll();
     });
 
-    // Tag Manager (Language / Genre / Artist)
-    function renderTagManager() {
-      document.getElementById('manageLanguagesList').innerHTML = sortAZ(state.languages).map(l => `
-        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-          ${l}
-          <button onclick="renameTag('language','${l.replace(/'/g, "\\'")}')" title="修改" class="text-slate-400 hover:text-slate-800">✎</button>
-          <button onclick="removeTag('language','${l.replace(/'/g, "\\'")}')" title="删除" class="text-slate-400 hover:text-rose-500">×</button>
-        </span>
-      `).join('');
+    // Tag Manager (Languages, Genres, and Singers)
+    function escapeJsStr(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
 
-      document.getElementById('manageGenresList').innerHTML = sortAZ(state.genres).map(g => `
+    function renderTagChips(items, type) {
+      return items.map(item => `
         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-          ${g}
-          <button onclick="renameTag('genre','${g.replace(/'/g, "\\'")}')" title="修改" class="text-slate-400 hover:text-slate-800">✎</button>
-          <button onclick="removeTag('genre','${g.replace(/'/g, "\\'")}')" title="删除" class="text-slate-400 hover:text-rose-500">×</button>
-        </span>
-      `).join('');
-
-      document.getElementById('manageArtistsList').innerHTML = getAllArtists().map(a => `
-        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-          ${a}
-          <button onclick="renameTag('artist','${a.replace(/'/g, "\\'")}')" title="修改" class="text-slate-400 hover:text-slate-800">✎</button>
-          <button onclick="removeTag('artist','${a.replace(/'/g, "\\'")}')" title="删除" class="text-slate-400 hover:text-rose-500">×</button>
+          <span>${item}</span>
+          <button type="button" onclick="startEditTag('${type}','${escapeJsStr(item)}')" title="修改名称" class="text-slate-400 hover:text-slate-800">✎</button>
+          <button type="button" onclick="removeTag('${type}','${escapeJsStr(item)}')" title="删除标签" class="text-slate-400 hover:text-rose-500">×</button>
         </span>
       `).join('');
     }
 
-    window.renameTag = (type, oldName) => {
-      const next = prompt(`修改“${oldName}”为：`, oldName);
-      if (next === null) return;
-      const newName = next.trim();
-      if (!newName || newName === oldName) return;
+    function renderTagManager() {
+      document.getElementById('manageLanguagesList').innerHTML = renderTagChips(sortAZ(state.languages), 'language');
+      document.getElementById('manageGenresList').innerHTML = renderTagChips(sortAZ(state.genres), 'genre');
+      document.getElementById('manageArtistsList').innerHTML = renderTagChips(getAllArtists(), 'artist');
+    }
+
+    window.startEditTag = (type, oldName) => {
+      editingTagTarget = { type, oldName };
+      const labelMap = { language: '语言标签', genre: '类型标签', artist: '歌手标签' };
+      document.getElementById('inlineTagEditLabel').textContent = `修改${labelMap[type]}：${oldName}`;
+      const input = document.getElementById('inlineTagEditInput');
+      input.value = oldName;
+      document.getElementById('inlineTagEditBox').classList.remove('hidden');
+      setTimeout(() => input.focus(), 30);
+    };
+
+    document.getElementById('cancelInlineTagEditBtn').addEventListener('click', () => {
+      editingTagTarget = null;
+      document.getElementById('inlineTagEditBox').classList.add('hidden');
+    });
+
+    document.getElementById('saveInlineTagEditBtn').addEventListener('click', () => {
+      if (!editingTagTarget) return;
+      const newName = document.getElementById('inlineTagEditInput').value.trim();
+      const { type, oldName } = editingTagTarget;
+      if (!newName || newName === oldName) {
+        editingTagTarget = null;
+        document.getElementById('inlineTagEditBox').classList.add('hidden');
+        return;
+      }
 
       if (type === 'language') {
         state.languages = [...new Set(state.languages.map(x => (x === oldName ? newName : x)))];
@@ -971,12 +954,25 @@
         state.artists = [...new Set(getAllArtists().map(x => (x === oldName ? newName : x)))];
         state.songs.forEach(s => { if (s.artist === oldName) s.artist = newName; });
         if (filters.artist === oldName) filters.artist = newName;
+        if (currentlyPlayingId !== null) {
+          const playingSong = state.songs.find(s => s.id === currentlyPlayingId);
+          if (playingSong) document.getElementById('playerArtist').textContent = playingSong.artist;
+        }
       }
 
+      editingTagTarget = null;
+      document.getElementById('inlineTagEditBox').classList.add('hidden');
       saveState();
       renderTagManager();
       renderAll();
-    };
+    });
+
+    document.getElementById('inlineTagEditInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('saveInlineTagEditBtn').click();
+      }
+    });
 
     window.removeTag = (type, name) => {
       if (type === 'language') {
@@ -989,18 +985,28 @@
         state.artists = getAllArtists().filter(x => x !== name);
         if (filters.artist === name) filters.artist = '';
       }
+      if (editingTagTarget && editingTagTarget.type === type && editingTagTarget.oldName === name) {
+        editingTagTarget = null;
+        document.getElementById('inlineTagEditBox').classList.add('hidden');
+      }
       saveState();
       renderTagManager();
       renderAll();
     };
 
     document.getElementById('openTagManagerBtn').addEventListener('click', () => {
+      editingTagTarget = null;
+      document.getElementById('inlineTagEditBox').classList.add('hidden');
       renderTagManager();
       document.getElementById('tagManagerModal').classList.remove('hidden');
     });
+
     document.getElementById('closeTagManagerBtn').addEventListener('click', () => {
+      editingTagTarget = null;
+      document.getElementById('inlineTagEditBox').classList.add('hidden');
       document.getElementById('tagManagerModal').classList.add('hidden');
     });
+
     document.getElementById('addLanguageBtn').addEventListener('click', () => {
       const val = document.getElementById('newLanguageInput').value.trim();
       if (val && !state.languages.includes(val)) {
@@ -1009,6 +1015,7 @@
         saveState(); renderTagManager(); renderAll();
       }
     });
+
     document.getElementById('addGenreBtn').addEventListener('click', () => {
       const val = document.getElementById('newGenreInput').value.trim();
       if (val && !state.genres.includes(val)) {
@@ -1017,11 +1024,12 @@
         saveState(); renderTagManager(); renderAll();
       }
     });
+
     document.getElementById('addArtistBtn').addEventListener('click', () => {
       const val = document.getElementById('newArtistInput').value.trim();
-      const current = getAllArtists();
-      if (val && !current.includes(val)) {
-        state.artists = [...current, val];
+      const currentArtists = getAllArtists();
+      if (val && !currentArtists.includes(val)) {
+        state.artists = [...currentArtists, val];
         document.getElementById('newArtistInput').value = '';
         saveState(); renderTagManager(); renderAll();
       }
@@ -1036,7 +1044,7 @@
           <div class="flex flex-wrap gap-1.5">
             ${items.map(it => {
               const active = selectedRandomTags[key].has(it);
-              return `<button onclick="toggleRandomTag('${key}','${it.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-full border ${active ? 'bg-slate-800 text-white border-slate-800' : 'border-slate-200 text-slate-600 hover:border-slate-400'}">${it}</button>`;
+              return `<button onclick="toggleRandomTag('${key}','${escapeJsStr(it)}')" class="px-2.5 py-1 rounded-full border ${active ? 'bg-slate-800 text-white border-slate-800' : 'border-slate-200 text-slate-600 hover:border-slate-400'}">${it}</button>`;
             }).join('')}
           </div>
         </div>
@@ -1131,7 +1139,6 @@
       if (cb.checked) {
         if (state.icyPickIds.length >= state.icyMaxCount) {
           cb.checked = false;
-          alert(`已达到上限（${state.icyMaxCount} 首），请先调高上限或取消其他歌曲。`);
           return;
         }
         if (!state.icyPickIds.includes(id)) state.icyPickIds.push(id);
@@ -1202,16 +1209,13 @@
     document.getElementById('manageIcyBtn').addEventListener('click', openManageIcy);
     document.getElementById('manageDailyBtn').addEventListener('click', openManageDaily);
 
-    async function initApp() {
-      renderAll();
-      await loadCloudState();
-      checkDailyRefresh();
-      renderAll();
-    }
-    initApp();
+    // Initialize
+    checkDailyRefresh();
+    renderAll();
 
     const SUPABASE_URL = 'https://pqgohwxcrebtzvuezmf.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_trQHh_Iw2Jfvmdx0dRvP5w_GPJoZSF4';
   </script>
 </body>
 </html>
+```
